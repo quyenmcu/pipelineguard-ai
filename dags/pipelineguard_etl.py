@@ -7,6 +7,13 @@ from airflow.sdk import dag, task
 from extract import extract
 from transform import transform
 from load import load
+from airflow.exceptions import AirflowFailException
+
+from monitoring.quality_checks import (
+    calculate_metrics,
+    validate_quality,
+    save_quality_report,
+)
 
 DATA_DIR = Path("/opt/airflow/data")
 
@@ -56,6 +63,33 @@ def pipelineguard_etl():
         cleaned_df = transform(pd.read_parquet(file_path))
         cleaned_df.to_parquet(CLEANED_PATH, index=False)
         return str(CLEANED_PATH)
+    @task
+    def quality_check_task(raw_path, clean_path):
+
+    # TODO 1:
+    # Read the raw and cleaned Parquet files.
+        raw_df = pd.read_parquet(raw_path)
+        clean_df = pd.read_parquet(clean_path)
+
+    # TODO 2:
+    # Calculate quality metrics.
+        metrics = calculate_metrics(raw_df, clean_df)
+
+    # TODO 3:
+    # Validate the quality metrics.
+        validation_report = validate_quality(metrics)
+
+    # TODO 4:
+    # Save the JSON quality report.
+        save_quality_report(validation_report)
+
+    # TODO 5:
+    # If validation fails, raise AirflowFailException.
+        if validation_report["status"] == "FAIL":
+            raise AirflowFailException("Data quality validation failed.")
+    # TODO 6:
+    # Return the cleaned file path.
+        return clean_path
 
     @task
     def load_task(file_path):
@@ -68,7 +102,8 @@ def pipelineguard_etl():
 
     extracted = extract_task()
     cleaned = transform_task(extracted)
-    load_task(cleaned)
+    validated = quality_check_task(extracted, cleaned)
+    load_task(validated)
 
 
 pipelineguard_etl()
