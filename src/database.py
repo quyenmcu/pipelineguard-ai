@@ -15,12 +15,12 @@ def get_engine():
         drivername="postgresql+psycopg2",
         username=os.getenv("POSTGRES_USER"),
         password=os.getenv("POSTGRES_PASSWORD"),
-        host="localhost",
+        host=os.getenv("POSTGRES_HOST", "localhost"),
         port=int(os.getenv("POSTGRES_PORT", "5434")),
         database=os.getenv("POSTGRES_DB")
     )
 
-    return create_engine(database_url)
+    return create_engine( database_url,pool_pre_ping=True)
 
 
 def test_connection():
@@ -29,7 +29,7 @@ def test_connection():
     try:
         with engine.connect() as connection:
             result = connection.execute(
-                text("SELECT current_database()")
+                text("SELECT current_database();")
             )
 
             print("Database connected successfully!")
