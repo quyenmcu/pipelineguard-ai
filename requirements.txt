@@ -4,3 +4,5 @@ sqlalchemy
 psycopg2-binary
 python-dotenv
 pytest
+streamlit==1.69.0
+plotly==7.2.0
